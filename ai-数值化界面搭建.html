@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>农户数字人复述平台（精简版）</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: "微软雅黑", sans-serif; }
+        body { background: #f5f5f0; color: #333; padding-bottom: 30px; }
+        .header { background: #2d8b47; color: white; padding: 18px; text-align: center; font-size: 20px; font-weight: bold; }
+        .section { background: white; margin: 15px; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .section-title { color: #2d8b47; font-size: 18px; margin-bottom: 15px; font-weight: bold; border-left: 3px solid #2d8b47; padding-left: 10px; }
+        .btn { background: #2d8b47; color: white; border: none; padding: 12px 20px; border-radius: 6px; font-size: 16px; cursor: pointer; width: 100%; margin-top: 10px; }
+        .btn:hover { background: #237439; }
+        .btn-secondary { background: #666; }
+        .btn-secondary:hover { background: #444; }
+        .option-group { margin-bottom: 15px; }
+        .option-label { display: block; margin-bottom: 8px; font-size: 15px; }
+        .preview-box { width: 100%; min-height: 450px; background: #f8f8f8; border-radius: 6px; margin-top: 15px; display: flex; align-items: flex-start; justify-content: center; border: 1px dashed #ccc; flex-direction: column; padding: 15px; }
+        .preview-text { color: #999; font-size: 14px; text-align: center; margin-bottom: 15px; line-height: 1.5; width: 100%; }
+        .speech-box { background: white; padding: 15px; border-radius: 6px; border: 1px solid #eee; width: 100%; margin-bottom: 15px; }
+        .speech-title { color: #2d8b47; font-size: 15px; font-weight: bold; margin-bottom: 10px; }
+        .speech-content { font-size: 14px; line-height: 1.6; color: #333; white-space: pre-line; }
+        .tip { color: #666; font-size: 14px; margin-top: 8px; line-height: 1.5; }
+        #photoPreview { max-width: 150px; max-height: 150px; border-radius: 50%; margin-bottom: 15px; display: none; align-self: center; }
+        .upload-group { display: flex; gap: 10px; margin-bottom: 15px; }
+        .upload-btn { flex: 1; padding: 20px 0; text-align: center; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; background: #fafafa; font-size: 14px; }
+        .upload-icon { font-size: 24px; color: #2d8b47; margin-bottom: 8px; display: block; }
+        #cameraInput, #fileInput, #videoInput, #photoFileInput { display: none; }
+        .video-preview { width: 100%; height: 180px; background: #000; border-radius: 6px; margin: 10px 0; display: none; }
+        .highlight { color: #2d8b47; font-weight: 500; }
+        
+        /* 新增的数值化界面样式 */
+        .stats-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .stat-card {
+            flex: 1;
+            min-width: 120px;
+            background: #e8f5e9;
+            border-radius: 6px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2d8b47;
+            margin: 5px 0;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .chart-container {
+            height: 300px;
+            margin: 20px 0;
+        }
+        
+        .progress-container {
+            margin: 20px 0;
+        }
+        
+        .progress-bar {
+            height: 20px;
+            background-color: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2d8b47, #4caf50);
+            border-radius: 10px;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-processing {
+            background-color: #ff9800;
+            animation: blink 1s infinite;
+        }
+        
+        .status-complete {
+            background-color: #4caf50;
+        }
+        
+        .status-pending {
+            background-color: #9e9e9e;
+        }
+        
+        @keyframes blink {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .result-container {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #f1f8e9;
+            border-radius: 6px;
+        }
+        
+        .result-header {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #2d8b47;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .metric-card {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .metric-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #2d8b47;
+        }
+        
+        .metric-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">农户数字人复述好帮手</div>
+    
+    <!-- 数值化统计面板 -->
+    <div class="section">
+        <div class="section-title">数据概览</div>
+        <div class="stats-container">
+            <div class="stat-card">
+                <i class="fas fa-video fa-2x" style="color: #2d8b47;"></i>
+                <div class="stat-value">24</div>
+                <div class="stat-label">处理视频数</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-users fa-2x" style="color: #2d8b47;"></i>
+                <div class="stat-value">18</div>
+                <div class="stat-label">服务农户数</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-check-circle fa-2x" style="color: #2d8b47;"></i>
+                <div class="stat-value">96%</div>
+                <div class="stat-label">成功率</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-clock fa-2x" style="color: #2d8b47;"></i>
+                <div class="stat-value">3.2s</div>
+                <div class="stat-label">平均处理时间</div>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <canvas id="processingChart"></canvas>
+        </div>
+    </div>
+
+    <!-- 核心功能模块 -->
+    <div class="section">
+        <div class="section-title">拍视频→数字人普通话精简复述</div>
+        <p class="tip">步骤：1. 拍自己讲解产品的视频 2. 上传照片（匹配数字人长相）3. 自动提取核心内容→精简废话→数字人复述</p >
+
+        <!-- 处理进度 -->
+        <div class="progress-container">
+            <div>处理进度:</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div id="progressText">等待开始...</div>
+        </div>
+
+        <!-- 1. 农户视频上传（拍产品讲解） -->
+        <div class="option-group">
+            <label class="option-label">第一步：拍你讲解产品的视频</label>
+            <div class="upload-group">
+                <label class="upload-btn" for="videoInput">
+                    <span class="upload-icon">🎥</span> 拍摄讲解视频
+                </label>
+                <label class="upload-btn" for="fileInput">
+                    <span class="upload-icon">📤</span> 上传已拍视频
+                </label>
+            </div>
+            <input type="file" id="videoInput" accept="video/*" capture="camcorder">
+            <input type="file" id="fileInput" accept="video/*">
+            <video class="video-preview" id="videoPreview" controls></video>
+            <p class="tip">视频建议：1-3分钟，讲解产品产地、口感、品质、价格等核心信息，不用怕说废话~</p >
+        </div>
+
+        <!-- 2. 照片上传（匹配数字人长相） -->
+        <div class="option-group">
+            <label class="option-label">第二步：上传你的照片（生成和你一样的数字人）</label>
+            <div class="upload-group">
+                <label class="upload-btn" for="cameraInput">
+                    <span class="upload-icon">📷</span> 现场拍照
+                </label>
+                <label class="upload-btn" for="photoFileInput">
+                    <span class="upload-icon">🖼️</span> 上传个人照片
+                </label>
+            </div>
+            <input type="file" id="cameraInput" accept="image/*" capture="camera">
+            <input type="file" id="photoFileInput" accept="image/*">
+            <p class="tip">照片建议：正面清晰、光线充足，无遮挡，方便数字人1:1还原你的长相~</p >
+        </div>
+
+        <button class="btn" onclick="generateDigitalPerson()" id="generateBtn" disabled>生成数字人普通话精简复述视频</button>
+
+        <!-- 预览区域 -->
+        <div class="preview-box" id="preview">
+            <img id="photoPreview" alt="你的照片预览">
+            <div class="preview-text">完成视频+照片上传后，点击生成按钮即可~</div>
+            
+            <!-- 结果展示区域 -->
+            <div class="result-container" id="resultContainer">
+                <div class="result-header">处理结果</div>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-value">89%</div>
+                        <div class="metric-label">内容保留率</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">72%</div>
+                        <div class="metric-label">废话去除率</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">2.8s</div>
+                        <div class="metric-label">处理耗时</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">优</div>
+                        <div class="metric-label">语音质量</div>
+                    </div>
+                </div>
+                <div class="speech-box">
+                    <div class="speech-title">原始内容摘要</div>
+                    <div class="speech-content" id="originalSummary">这里将显示从您的视频中提取的原始内容摘要...</div>
+                </div>
+                <div class="speech-box">
+                    <div class="speech-title">数字人复述内容</div>
+                    <div class="speech-content" id="digitalPersonContent">这里将显示经过精简处理后的数字人复述内容...</div>
+                </div>
+                <button class="btn" onclick="downloadResult()">下载数字人视频</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化图表
+        const ctx = document.getElementById('processingChart').getContext('2d');
+        const processingChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+                datasets: [{
+                    label: '视频处理量',
+                    data: [12, 19, 15, 17, 22, 28, 35],
+                    borderColor: 'rgb(45, 139, 71)',
+                    backgroundColor: 'rgba(45, 139, 71, 0.2)',
+                    tension: 0.1
+                }, {
+                    label: '用户增长',
+                    data: [5, 8, 10, 12, 15, 18, 22],
+                    borderColor: 'rgb(76, 175, 80)',
+                    backgroundColor: 'rgba(76, 175, 80, 0.2)',
+                    tension: 0.1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+        
+        const videoInput = document.getElementById('videoInput');
+        const fileInput = document.getElementById('fileInput');
+        const cameraInput = document.getElementById('cameraInput');
+        const photoFileInput = document.getElementById('photoFileInput');
+        const videoPreview = document.getElementById('videoPreview');
+        const photoPreview = document.getElementById('photoPreview');
+        const generateBtn = document.getElementById('generateBtn');
+        const preview = document.getElementById('preview');
+        const previewText = document.querySelector('.preview-text');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        const resultContainer = document.getElementById('resultContainer');
+
+        // 事件监听器
+        videoInput.addEventListener('change', function(e) {
+            handleVideoUpload(e, true);
+        });
+
+        fileInput.addEventListener('change', function(e) {
+            handleVideoUpload(e, false);
+        });
+
+        cameraInput.addEventListener('change', function(e) {
+            handlePhotoUpload(e, true);
+        });
+
+        photoFileInput.addEventListener('change', function(e) {
+            handlePhotoUpload(e, false);
+        });
+
+        // 处理视频上传
+        function handleVideoUpload(event, isCamera) {
+            const file = event.target.files[0];
+            if (file) {
+                const url = URL.createObjectURL(file);
+                videoPreview.src = url;
+                videoPreview.style.display = 'block';
+                checkEnableGenerateButton();
+            }
+        }
+
+        // 处理照片上传
+        function handlePhotoUpload(event, isCamera) {
+            const file = event.target.files[0];
+            if (file) {
+                const url = URL.createObjectURL(file);
+                photoPreview.src = url;
+                photoPreview.style.display = 'block';
+                checkEnableGenerateButton();
+            }
+        }
+
+        // 检查是否启用生成按钮
+        function checkEnableGenerateButton() {
+            if (videoPreview.src && photoPreview.src) {
+                generateBtn.disabled = false;
+            }
+        }
+
+        // 生成数字人
+        function generateDigitalPerson() {
+            // 显示处理状态
+            progressText.innerHTML = '<span class="status-indicator status-processing"></span> 正在分析视频内容...';
+            
+            // 模拟处理过程
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 10;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    finishProcessing();
+                }
+                progressFill.style.width = progress + '%';
+                updateProgressText(progress);
+            }, 300);
+        }
+
+        // 更新进度文本
+        function updateProgressText(progress) {
+            if (progress < 30) {
+                progressText.innerHTML = '<span class="status-indicator status-processing"></span> 正在分析视频内容...';
+            } else if (progress < 60) {
+                progressText.innerHTML = '<span class="status-indicator status-processing"></span> 正在提取关键信息...';
+            } else if (progress < 90) {
+                progressText.innerHTML = '<span class="status-indicator status-processing"></span> 正在生成数字人复述...';
+            } else {
+                progressText.innerHTML = '<span class="status-indicator status-processing"></span> 正在优化输出结果...';
+            }
+        }
+
+        // 完成处理
+        function finishProcessing() {
+            progressText.innerHTML = '<span class="status-indicator status-complete"></span> 处理完成！';
+            
+            // 显示结果
+            setTimeout(() => {
+                resultContainer.style.display = 'block';
+                preview.scrollIntoView({ behavior: 'smooth' });
+            }, 500);
+        }
+
+        // 下载结果
+        function downloadResult() {
+            alert('数字人视频已开始下载！');
+        }
+    </script>
+</body>
+</html>
